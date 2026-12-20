@@ -268,27 +268,21 @@
       </div>
     </div>
 
-    <div class="input-row-2" id="bankPhoneRow">
-      <div class="input-group" id="bankGroup">
-        <label>Banco desde el que pagó</label>
-        <select id="paymentBank">
-          <option value="">— Selecciona tu banco —</option>
-          <option value="BNC">BNC</option>
-          <option value="BDV">BDV (Venezuela)</option>
-          <option value="Banplus">Banplus</option>
-          <option value="Banesco">Banesco</option>
-          <option value="Mercantil">Mercantil</option>
-          <option value="Provincial">BBVA Provincial</option>
-          <option value="Bancamiga">Bancamiga</option>
-          <option value="Bancaribe">Bancaribe</option>
-          <option value="BOD">BOD</option>
-          <option value="Otro">Otro</option>
-        </select>
-      </div>
-      <div class="input-group" id="phoneGroup">
-        <label>Teléfono del pagador</label>
-        <input type="tel" id="paymentPhone" maxlength="12" inputmode="tel" placeholder="Ej: 04141234567" autocomplete="off">
-      </div>
+    <div class="input-group" id="bankGroup">
+      <label>Banco desde el que pagó</label>
+      <select id="paymentBank">
+        <option value="">— Selecciona tu banco —</option>
+        <option value="BNC">BNC</option>
+        <option value="BDV">BDV (Venezuela)</option>
+        <option value="Banplus">Banplus</option>
+        <option value="Banesco">Banesco</option>
+        <option value="Mercantil">Mercantil</option>
+        <option value="Provincial">BBVA Provincial</option>
+        <option value="Bancamiga">Bancamiga</option>
+        <option value="Bancaribe">Bancaribe</option>
+        <option value="BOD">BOD</option>
+        <option value="Otro">Otro</option>
+      </select>
     </div>
 
     <div class="input-group hidden" id="cashGroup">
@@ -712,10 +706,13 @@ function applyRoleUI(){
     sc.classList.remove("hidden");
     $("roleBadge").textContent = "VENDEDOR: " + currentVendor.name.toUpperCase();
     $("vendorTitleName").textContent = currentVendor.name;
+    if($("adminPayMethod")) $("adminPayMethod").value = "pm";
+    $("refGroup").classList.remove("hidden");
     setVendorView("sell");
   } else {
     sc.classList.remove("hidden");
     $("roleBadge").textContent = "JUGADOR";
+    if($("adminPayMethod")) $("adminPayMethod").value = "pm";
     $("refGroup").classList.remove("hidden");
   }
   renderAll();
@@ -736,7 +733,6 @@ window.setVendorView = (v) => {
 window.toggleRefForCash = () => {
   const v = $("adminPayMethod").value;
   $("refGroup").classList.toggle("hidden", v === "cash");
-  if($("bankPhoneRow")) $("bankPhoneRow").classList.toggle("hidden", v === "cash");
 };
 window.toggleBoardPublish = () => {
   const nextVal = !Boolean(state.boardPublished);
@@ -780,7 +776,6 @@ window.startNewBatch = () => {
   $("playerName").value = "";
   $("paymentRef").value = "";
   if($("paymentBank")) $("paymentBank").value = "";
-  if($("paymentPhone")) $("paymentPhone").value = "";
   checkRefDuplicateWarning();
   updateRafagaSummary();
 };
@@ -970,16 +965,15 @@ function renderValidasForm(forceOpenIndex = -1){
 window.submitPlay = () => {
   if(state.closed) return alert("La polla está cerrada: no se pueden sellar más jugadas.");
   const name = $("playerName").value.trim();
-  const isCash = currentRole === "admin" && $("adminPayMethod").value === "cash";
+  const isCash = currentRole === "admin" && $("adminPayMethod") && $("adminPayMethod").value === "cash";
   const rawRef = $("paymentRef").value.trim().replace(/\s+/g, "");
   const bank = isCash ? "EFECTIVO" : ($("paymentBank") ? $("paymentBank").value : "");
-  const phone = isCash ? "EFECTIVO" : ($("paymentPhone") ? $("paymentPhone").value.trim().replace(/\s+/g, "") : "");
+  const phone = isCash ? "EFECTIVO" : "";
   const ref = isCash ? "EFECTIVO" : rawRef;
 
   if(!name) return alert("Escribe el nombre y apellido del jugador.");
   if(!isCash && !bank) return alert("Selecciona el banco desde el que hiciste el pago.");
   if(!isCash && !/^\d{4}$/.test(ref)) return alert("La referencia debe tener exactamente 4 dígitos numéricos.");
-  if(!isCash && phone && phone.replace(/\D/g, "").length < 10) return alert("Ingresa un número de teléfono pagador válido.");
   if(selectedPicks.some(x => x === null)) return alert("Debes seleccionar un ejemplar en cada una de las 6 válidas.");
 
   const keepPayment = isRafagaEnabled();
@@ -1012,8 +1006,7 @@ window.submitPlay = () => {
     $("playerName").value = "";
     $("paymentRef").value = "";
     if($("paymentBank")) $("paymentBank").value = "";
-    if($("paymentPhone")) $("paymentPhone").value = "";
-    currentBatchId = "LOTE-" + Math.floor(1000 + Math.random() * 9000);
+      currentBatchId = "LOTE-" + Math.floor(1000 + Math.random() * 9000);
   }
   selectedPicks = [null,null,null,null,null,null];
   renderAll();
@@ -1350,22 +1343,10 @@ function renderBoardModal(){
     const prize1Text = g1.length > 1 ? `Bs. ${pz.premio1.toLocaleString()} (Bs. ${each1.toLocaleString()} c/u)` : `Bs. ${pz.premio1.toLocaleString()}`;
     const prize2Text = g2.length > 1 ? `Bs. ${pz.premio2.toLocaleString()} (Bs. ${each2.toLocaleString()} c/u)` : `Bs. ${pz.premio2.toLocaleString()}`;
     const modeLabel = (state.closed && maxRaceIdx === 5) ? "🏁 RESULTADO FINAL (JORNADA CERRADA)" : `📊 PUNTOS EN VIVO (HASTA ${maxRaceIdx+1}V)`;
-    let adminWinnersPayInfo = "";
-    if(isAdmin){
-      const w1 = ranked.filter(r => r.sc.total === top1Pts).map(r => r.play);
-      const w2 = top2Pts !== undefined ? ranked.filter(r => r.sc.total === top2Pts).map(r => r.play) : [];
-      const fmtPay = (p) => `${p.player}: ${p.bank || "—"} · ${p.phone || "Sin tel"} (Ref:${p.ref || "—"})`;
-      const linesPay = [
-        ...w1.map(p => `<div>• 🥇 ${fmtPay(p)}</div>`),
-        ...w2.map(p => `<div>• 🥈 ${fmtPay(p)}</div>`)
-      ].join("");
-      adminWinnersPayInfo = `<div style="margin-top:5px;padding-top:4px;border-top:1px dashed rgba(52,211,153,0.4);font-size:10px;color:#e2e8f0;"><strong style="color:#fbbf24;">💳 Datos Pago Móvil (Solo Admin):</strong>${linesPay}</div>`;
-    }
     finalBox = `<div style="background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.4);border-radius:8px;padding:7px;margin-bottom:7px;font-size:11px;line-height:1.35;">
       <div style="font-weight:800;color:#34d399;margin-bottom:3px;">${modeLabel}</div>
       <div>🥇 <strong>1er Lugar (${top1Pts} pts):</strong> <strong style="color:#fbbf24;">${g1.join(", ") || "-"}</strong> · ${prize1Text}</div>
       ${top2Pts !== undefined ? `<div>🥈 <strong>2do Lugar (${top2Pts} pts):</strong> <strong style="color:#38bdf8;">${g2.join(", ") || "-"}</strong> · ${prize2Text}</div>` : ""}
-      ${adminWinnersPayInfo}
     </div>`;
   }
 
@@ -1631,7 +1612,7 @@ window.copyWhatsAppList = () => {
     });
   } else {
     app.forEach((p, i) => {
-      lines.push(`${i+1}. ${p.player} ➔ [${p.picks.map(x => String(x).padStart(2, "0")).join("-")}]`);
+      lines.push(`${i+1}. ${p.player} ➔ *[${p.picks.map(x => String(x).padStart(2, "0")).join("-")}]*`);
     });
   }
   lines.push("");
@@ -1682,6 +1663,11 @@ function renderAll(skipAdminForms = false){
   if($("pmPhoneText")) $("pmPhoneText").textContent = state.pmPhone;
   if($("pmCedulaText")) $("pmCedulaText").textContent = state.pmCedula;
 
+  if(currentRole !== "admin"){
+    $("cashGroup").classList.add("hidden");
+    if($("adminPayMethod")) $("adminPayMethod").value = "pm";
+    $("refGroup").classList.remove("hidden");
+  }
   const isClosedPlayer = Boolean(state.closed);
   $("closedNotice").classList.toggle("hidden", !isClosedPlayer);
   $("submitPlayBtn").disabled = isClosedPlayer;
