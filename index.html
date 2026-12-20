@@ -38,6 +38,13 @@
   .pm-box{border:1px dashed var(--gold);background:rgba(245,158,11,.06);border-radius:8px;padding:6px 8px;margin-bottom:6px;font-size:11px;line-height:1.25}
   .pm-box p{margin:1px 0}
   .pm-top{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:2px}
+  .rafaga-bar{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;background:#0f172a;border:1px solid #334155;border-radius:8px;padding:6px 8px;margin-bottom:6px;font-size:11px}
+  .rafaga-check{display:inline-flex;align-items:center;gap:5px;font-weight:800;color:var(--gold-light);cursor:pointer;margin:0}
+  .rafaga-check input{width:auto;margin:0}
+  .dup-warn{display:none;background:rgba(245,158,11,.14);border:1px solid rgba(245,158,11,.55);color:#fde68a;border-radius:7px;padding:5px 8px;margin-bottom:6px;font-size:11px;font-weight:700}
+  .dup-warn.show{display:block}
+  .batch-group{background:#0f172a;border:1px solid #334155;border-radius:9px;padding:7px 8px;margin-bottom:7px}
+  .batch-head{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;font-size:11px;margin-bottom:5px;padding-bottom:4px;border-bottom:1px solid #1e293b}
   .input-row-2{display:grid;grid-template-columns:1fr 1fr;gap:6px}
   .input-group{margin-bottom:5px}
   .input-group label{display:block;font-size:10px;color:var(--muted);margin-bottom:2px;font-weight:700}
@@ -72,7 +79,7 @@
   .tab-panel{display:none}
   .tab-panel.active{display:block}
   .hidden{display:none!important}
-  .action-bar{display:grid;grid-template-columns:1fr 2fr;gap:6px;margin-top:6px}
+  .action-bar{display:grid;grid-template-columns:auto 1fr 2fr;gap:5px;margin-top:6px}
   .sync-note{font-size:10px;color:var(--muted);text-align:center;margin-top:4px}
 </style>
 </head>
@@ -139,8 +146,8 @@
     <div class="tab-panel" id="tabVendedores">
       <div style="background:#0f172a;padding:9px;border-radius:8px;margin-bottom:8px;font-size:12px;" id="cajaResumen"></div>
       <div style="display:flex;gap:5px;margin-bottom:8px;">
-        <input type="text" id="newVendorName" placeholder="Nombre vendedor">
-        <input type="text" id="newVendorPass" placeholder="Clave">
+        <input type="text" id="newVendorName" placeholder="Nombre vendedor" autocomplete="off">
+        <input type="text" id="newVendorPass" placeholder="Clave" autocomplete="off">
         <button type="button" class="btn btn-emerald" onclick="addVendor()">+</button>
       </div>
       <div id="vendorsListContainer"></div>
@@ -242,11 +249,22 @@
       <p><strong>Bancos:</strong> <span id="pmBanksText">BNC · BDV · Banplus</span> · <strong>Tel:</strong> <span id="pmPhoneText">0424-8034636</span> · <strong>C.I.:</strong> <span id="pmCedulaText">V-9.760.384</span></p>
     </div>
 
+    <div class="rafaga-bar">
+      <label class="rafaga-check">
+        <input type="checkbox" id="rafagaModeToggle" onchange="onRafagaToggle()">
+        ⚡ Modo Ráfaga (múltiples pollas)
+      </label>
+      <span id="rafagaSummary" style="color:#34d399;font-weight:800;">Lote: 0 pollas</span>
+      <button type="button" class="btn btn-dark" style="padding:2px 7px;font-size:10px;" onclick="startNewBatch()">🔄 Nuevo lote</button>
+    </div>
+
+    <div class="dup-warn" id="refDupWarning"></div>
+
     <div class="input-row-2">
-      <div class="input-group"><label>Nombre y Apellido</label><input type="text" id="playerName" placeholder="Ej: Carlos Pérez"></div>
+      <div class="input-group"><label>Nombre y Apellido</label><input type="text" id="playerName" placeholder="Ej: Carlos Pérez" autocomplete="off"></div>
       <div class="input-group" id="refGroup">
         <label>Ref. Pago Móvil (4 dígitos)</label>
-        <input type="text" id="paymentRef" maxlength="4" inputmode="numeric" placeholder="Ej: 1234">
+        <input type="text" id="paymentRef" maxlength="4" inputmode="numeric" placeholder="Ej: 1234" autocomplete="off" oninput="checkRefDuplicateWarning()">
       </div>
     </div>
 
@@ -269,7 +287,7 @@
       </div>
       <div class="input-group" id="phoneGroup">
         <label>Teléfono del pagador</label>
-        <input type="tel" id="paymentPhone" maxlength="12" inputmode="tel" placeholder="Ej: 04141234567">
+        <input type="tel" id="paymentPhone" maxlength="12" inputmode="tel" placeholder="Ej: 04141234567" autocomplete="off">
       </div>
     </div>
 
@@ -286,6 +304,7 @@
     <div id="validasContainer"></div>
 
     <div class="action-bar">
+      <button type="button" class="btn btn-gold" id="repeatLastBtn" onclick="repeatLastPicks()" title="Copiar última jugada">🔁 Repetir</button>
       <button type="button" class="btn btn-dark" onclick="clearCurrentPicks()">🧹 Limpiar</button>
       <button type="button" class="btn btn-emerald" id="submitPlayBtn" onclick="submitPlay()">✅ Enviar Jugada</button>
     </div>
@@ -298,7 +317,7 @@
     <div style="font-size:32px;margin-bottom:4px;">🐎</div>
     <h2 style="margin:0 0 6px;color:var(--gold-light);font-size:18px;" id="welcomeTitle">¡Bienvenido a PLAYCHI!</h2>
     <p style="font-size:12px;color:#e2e8f0;line-height:1.45;margin:0 0 10px;">
-      Juega las <strong>6 Válidas del 5y6</strong> de forma rápida, segura y transparente.
+      <strong>Juega tu polla digital</strong> de forma rápida, segura y transparente.
       Realiza tu Pago Móvil, ingresa los <strong>últimos 4 dígitos de la referencia</strong> y tu <strong>teléfono pagador</strong>, y recibe tu ticket digital al instante.
     </p>
     <div id="welcomePmPreview" style="background:#0f172a;border:1px dashed var(--gold);border-radius:8px;padding:7px;font-size:11px;margin-bottom:10px;line-height:1.35;"></div>
@@ -345,7 +364,7 @@
   <div class="modal-box" style="max-width:360px;">
     <div class="card-title"><span>🔑 Acceso Privado PLAYCHI</span><button type="button" class="btn btn-red" style="padding:3px 8px;" onclick="closeLoginModal()">✖</button></div>
     <p style="font-size:12px;color:var(--muted);margin:4px 0 8px;">Clave de Administrador o Vendedor</p>
-    <div class="input-group"><input type="password" id="accessPassword" placeholder="Escribe tu clave aquí"></div>
+    <div class="input-group"><input type="password" id="accessPassword" placeholder="Escribe tu clave aquí" autocomplete="current-password"></div>
     <button type="button" class="btn btn-emerald btn-full" onclick="handleLogin()">Entrar</button>
   </div>
 </div>
@@ -370,18 +389,19 @@
 const FIREBASE_CONFIG = { apiKey:"AIzaSyDhlM2-SItiI71yHle4CBm85mKMWdaV4_s", authDomain:"playchi-oficial.firebaseapp.com", projectId:"playchi-oficial", storageBucket:"playchi-oficial.firebasestorage.app", messagingSenderId:"295078069392", appId:"1:295078069392:web:f9568425e36894a6ffc415" };
 const STORAGE_KEY = "playchi_state_v15";
 const WELCOME_KEY = "playchi_welcome_seen_v1";
-// Hash SHA-256 de la clave de administrador (no expone el texto plano en el código)
 const ADMIN_PASS_HASH = "59119cfcbefc47a94feb6acbfb5d39bc8c20cfc941625e0d441ef54f6ee856fe";
 const SUP_MAP = { 5:"⁵", 3:"³", 1:"¹", 0:"⁰" };
 
 let db = null, docRef = null, isApplyingRemote = false;
 let currentRole = "player", currentVendor = null;
 let selectedPicks = [null,null,null,null,null,null];
+let lastSubmittedPicks = null;
+let currentBatchId = "LOTE-" + Math.floor(1000 + Math.random() * 9000);
 let tapCount = 0;
 
 function defaultState(){
   return {
-    hipodromo: "",
+    hipodromo: "La Rinconada · Pollas Hípicas",
     precio: 2000,
     revista: "https://apuestas.inh.gob.ve/",
     revistaText: "",
@@ -411,7 +431,7 @@ function normalizeState(raw){
   const base = defaultState();
   const s = Object.assign({}, base, raw || {});
   s.precio = Math.max(1, Number(s.precio) || 2000);
-  s.hipodromo = String(s.hipodromo || "");
+  s.hipodromo = (raw && typeof raw.hipodromo === "string" && raw.hipodromo.trim()) ? raw.hipodromo : base.hipodromo;
   s.revista = String(s.revista || base.revista);
   s.revistaText = String(s.revistaText || "");
   s.revistaPdfName = String(s.revistaPdfName || "");
@@ -588,8 +608,7 @@ async function extractTextFromPdfFile(file){
     const page = await pdf.getPage(p);
     const tc = await page.getTextContent();
     const line = tc.items.map(it => it.str).join(" ").replace(/\s+/g, " ").trim();
-    if(line) pagesText.push(`--- Pág. ${p} ---
-${line}`);
+    if(line) pagesText.push(`--- Pág. ${p} ---\n${line}`);
   }
   return pagesText.join("\n\n");
 }
@@ -747,6 +766,71 @@ window.copyPagoMovil = () => {
   alert("Datos de Pago Móvil copiados.");
 };
 
+/* --- MODO RÁFAGA Y ALERTA DE REFERENCIA --- */
+function isRafagaEnabled(){
+  return Boolean($("rafagaModeToggle") && $("rafagaModeToggle").checked);
+}
+
+window.onRafagaToggle = () => {
+  updateRafagaSummary();
+};
+
+window.startNewBatch = () => {
+  currentBatchId = "LOTE-" + Math.floor(1000 + Math.random() * 9000);
+  $("playerName").value = "";
+  $("paymentRef").value = "";
+  if($("paymentBank")) $("paymentBank").value = "";
+  if($("paymentPhone")) $("paymentPhone").value = "";
+  checkRefDuplicateWarning();
+  updateRafagaSummary();
+};
+
+function updateRafagaSummary(){
+  const el = $("rafagaSummary");
+  if(!el) return;
+  const inBatch = state.plays.filter(p => p.batchId === currentBatchId && p.status !== "rejected");
+  const count = inBatch.length;
+  const totalBs = count * Number(state.precio || 2000);
+  el.textContent = count > 0
+    ? `${currentBatchId}: ${count} pollas · Bs. ${totalBs.toLocaleString()}`
+    : `${currentBatchId}: 0 pollas`;
+}
+
+window.checkRefDuplicateWarning = () => {
+  const warn = $("refDupWarning");
+  if(!warn) return;
+  const isCash = currentRole === "admin" && $("adminPayMethod") && $("adminPayMethod").value === "cash";
+  const ref = ($("paymentRef") ? $("paymentRef").value.trim() : "");
+  if(isCash || !/^\d{4}$/.test(ref)){
+    warn.classList.remove("show");
+    warn.textContent = "";
+    return;
+  }
+  const otherMatches = state.plays.filter(p =>
+    p.status !== "rejected" &&
+    String(p.ref || "") === ref &&
+    String(p.batchId || p.id) !== currentBatchId
+  );
+  if(otherMatches.length > 0){
+    const names = Array.from(new Set(otherMatches.map(m => m.player))).slice(0, 3).join(", ");
+    warn.textContent = `⚠️ Referencia ${ref} ya aparece en otro lote/pago (${names}). Verifica en tu banco antes de aprobar.`;
+    warn.classList.add("show");
+  } else {
+    warn.classList.remove("show");
+    warn.textContent = "";
+  }
+};
+
+window.repeatLastPicks = () => {
+  const source = lastSubmittedPicks || (state.plays.length ? state.plays[state.plays.length - 1].picks : null);
+  if(!source || !Array.isArray(source) || source.length !== 6){
+    return alert("Aún no hay una jugada anterior para repetir.");
+  }
+  selectedPicks = [...source];
+  sanitizeSelectedPicks();
+  renderValidasForm(-1);
+};
+
 function parseNums(str){
   if(!str) return [];
   return String(str).split(",").map(s => parseInt(s.trim(), 10)).filter(n => !isNaN(n) && n >= 1);
@@ -898,12 +982,18 @@ window.submitPlay = () => {
   if(!isCash && phone && phone.replace(/\D/g, "").length < 10) return alert("Ingresa un número de teléfono pagador válido.");
   if(selectedPicks.some(x => x === null)) return alert("Debes seleccionar un ejemplar en cada una de las 6 válidas.");
 
+  const keepPayment = isRafagaEnabled();
+  const batchCount = state.plays.filter(p => p.batchId === currentBatchId && p.status !== "rejected").length;
+  const displayPlayerName = keepPayment ? `${name}${batchCount + 1}` : name;
+
   const tid = "PL-" + Math.floor(1000 + Math.random() * 9000);
   const vendor = currentRole === "vendor" ? currentVendor.name : "Directo";
   const play = {
     id: Date.now().toString() + "-" + Math.floor(Math.random()*100),
+    batchId: currentBatchId,
     ticket: tid,
-    player: name,
+    player: displayPlayerName,
+    basePlayer: name,
     vendor,
     ref,
     bank,
@@ -914,12 +1004,17 @@ window.submitPlay = () => {
     createdAt: new Date().toISOString()
   };
 
+  lastSubmittedPicks = [...selectedPicks];
   state.plays.push(play);
   persistState();
-  $("playerName").value = "";
-  $("paymentRef").value = "";
-  if($("paymentBank")) $("paymentBank").value = "";
-  if($("paymentPhone")) $("paymentPhone").value = "";
+
+  if(!keepPayment){
+    $("playerName").value = "";
+    $("paymentRef").value = "";
+    if($("paymentBank")) $("paymentBank").value = "";
+    if($("paymentPhone")) $("paymentPhone").value = "";
+    currentBatchId = "LOTE-" + Math.floor(1000 + Math.random() * 9000);
+  }
   selectedPicks = [null,null,null,null,null,null];
   renderAll();
   showTicketModal(play);
@@ -928,6 +1023,27 @@ window.submitPlay = () => {
 window.approvePlay = (id) => {
   const p = state.plays.find(x => x.id === id);
   if(p){ p.status = "approved"; persistState(); renderAll(); }
+};
+window.approveBatch = (batchId) => {
+  let changed = false;
+  state.plays.forEach(p => {
+    if(p.batchId === batchId && p.status === "pending"){
+      p.status = "approved";
+      changed = true;
+    }
+  });
+  if(changed){ persistState(); renderAll(); }
+};
+window.rejectBatch = (batchId) => {
+  if(!confirm("¿Rechazar todas las jugadas pendientes de este lote?")) return;
+  let changed = false;
+  state.plays.forEach(p => {
+    if(p.batchId === batchId && p.status === "pending"){
+      p.status = "rejected";
+      changed = true;
+    }
+  });
+  if(changed){ persistState(); renderAll(); }
 };
 window.rejectPlay = (id) => {
   if(!confirm("¿Marcar esta jugada como rechazada?")) return;
@@ -992,8 +1108,7 @@ function applyRetireSubs(vi, ret){
     }
   });
   if(aff.length){
-    alert(`Retiro #${ret} en ${state.validas[vi].name} sustituido automáticamente:
-` + aff.join("\n"));
+    alert(`Retiro #${ret} en ${state.validas[vi].name} sustituido automáticamente:\n` + aff.join("\n"));
   }
 }
 
@@ -1048,6 +1163,8 @@ window.resetNewJornada = async () => {
   state.results = fresh.results;
   state.plays = [];
   selectedPicks = [null,null,null,null,null,null];
+  lastSubmittedPicks = null;
+  startNewBatch();
   persistState();
   renderAll();
   alert("Jornada archivada y lista para comenzar una nueva.");
@@ -1269,12 +1386,49 @@ function renderAdminPanels(){
   $("closeStateLabel").textContent = state.closed ? "Reabrir" : "Cerrar";
   if($("publishStateLabel")) $("publishStateLabel").textContent = state.boardPublished ? "Ocultar Lista" : "Publicar Lista";
 
+  const refCounts = {};
+  plays.filter(p => p.status !== "rejected").forEach(p => {
+    const r = String(p.ref || "").trim();
+    if(/^\d{4}$/.test(r)){
+      const k = String(p.batchId || p.id);
+      if(!refCounts[r]) refCounts[r] = new Set();
+      refCounts[r].add(k);
+    }
+  });
+
   const pc = $("pendingListContainer");
-  pc.innerHTML = !pend.length ? "No hay jugadas pendientes." : pend.map(p => {
-    const seq = p.picks.map(x => String(x).padStart(2,"0")).join("-");
-    const telTag = p.phone ? ` · Tel:${p.phone}` : "";
-    return `<div class="line-row" style="margin-bottom:6px;"><strong>${p.player}</strong> (${p.vendor}) · <span style="color:#38bdf8;">${p.bank || "—"}</span> Ref:<strong>${p.ref}</strong>${telTag} · [${seq}] <button type="button" class="btn btn-emerald" style="padding:3px 7px;font-size:10px;" onclick="approvePlay('${p.id}')">✅</button> <button type="button" class="btn btn-red" style="padding:3px 7px;font-size:10px;" onclick="rejectPlay('${p.id}')">✖</button></div>`;
-  }).join("");
+  if(!pend.length){
+    pc.textContent = "No hay jugadas pendientes.";
+  } else {
+    const groups = new Map();
+    pend.forEach(p => {
+      const key = String(p.batchId || p.id);
+      if(!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(p);
+    });
+    pc.innerHTML = Array.from(groups.entries()).map(([batchId, list]) => {
+      const first = list[0];
+      const ref = String(first.ref || "");
+      const isDupRef = /^\d{4}$/.test(ref) && refCounts[ref] && refCounts[ref].size > 1;
+      const totalBs = list.reduce((acc, x) => acc + Number(x.price || state.precio), 0);
+      const dupBadge = isDupRef ? `<span class="badge" style="background:rgba(245,158,11,.28);color:#fde68a;">⚠️ Ref ${ref} repetida</span>` : "";
+      const rows = list.map(p => {
+        const seq = p.picks.map(x => String(x).padStart(2,"0")).join("-");
+        const telTag = p.phone ? ` · Tel:${p.phone}` : "";
+        return `<div class="line-row" style="margin-bottom:4px;"><strong>${p.player}</strong> (${p.vendor}) · <span style="color:#38bdf8;">${p.bank || "—"}</span> Ref:<strong>${p.ref}</strong>${telTag} · [${seq}] <button type="button" class="btn btn-emerald" style="padding:2px 6px;font-size:10px;" onclick="approvePlay('${p.id}')">✅</button> <button type="button" class="btn btn-red" style="padding:2px 6px;font-size:10px;" onclick="rejectPlay('${p.id}')">✖</button></div>`;
+      }).join("");
+      const batchActions = list.length > 1
+        ? `<span style="display:flex;gap:4px;"><button type="button" class="btn btn-emerald" style="padding:2px 7px;font-size:10px;" onclick="approveBatch('${batchId}')">✅ Lote (${list.length})</button><button type="button" class="btn btn-red" style="padding:2px 7px;font-size:10px;" onclick="rejectBatch('${batchId}')">✖</button></span>`
+        : "";
+      return `<div class="batch-group">
+        <div class="batch-head">
+          <span><strong>${batchId}</strong> · ${first.basePlayer || first.player} · Bs. ${totalBs.toLocaleString()} ${dupBadge}</span>
+          ${batchActions}
+        </div>
+        ${rows}
+      </div>`;
+    }).join("");
+  }
 
   const rcj = $("rejectedListContainer");
   if(rcj){
@@ -1533,6 +1687,8 @@ function renderAll(skipAdminForms = false){
   $("submitPlayBtn").disabled = isClosedPlayer;
   $("submitPlayBtn").style.opacity = isClosedPlayer ? "0.5" : "1";
 
+  updateRafagaSummary();
+  checkRefDuplicateWarning();
   renderValidasForm();
   if($("boardModal").classList.contains("open")) renderBoardModal();
   if(currentRole === "admin" && !skipAdminForms) renderAdminPanels();
