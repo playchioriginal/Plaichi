@@ -1,8 +1,8 @@
 export default async function handler(req, res) {
   if (req.method !== "POST") return res.status(200).send("ok");
 
- const token = process.env.TELEGRAM_CONSULTAS_TOKEN;
-  
+  const token = process.env.TELEGRAM_CONSULTAS_TOKEN;
+
   const projectId = "playchi-oficial";
   const msg = req.body?.message;
   if (!msg?.text || !token) return res.status(200).send("ok");
