@@ -3,8 +3,8 @@ export default async function handler(req, res) {
     return res.status(405).json({ ok: false, error: "Método no permitido" });
   }
 
-  const token = process.env.TOKEN_DE_TELEGRAM_BOT;
-  const chatId = process.env.ID_DE_CHAT_DE_ADMINISTRADOR;
+  const token = process.env.TELEGRAM_BOT_TOKEN;
+  const chatId = process.env.ADMIN_CHAT_ID;
 
   if (!token || !chatId) {
     return res.status(500).json({ ok: false, error: "Faltan variables en Vercel" });
@@ -18,7 +18,7 @@ export default async function handler(req, res) {
       : "JUGADOR DIRECTO";
 
   const texto =
-    `⏳ *PLAYCHI — PENDIENTE (MANUAL)*\n` +
+    "🐎 *PLAYCHI - PENDIENTE (MANUAL)*\n" +
     `• Canal: ${etiquetaOrigen}\n` +
     `• Jugador: ${jugador || "Sin nombre"}\n` +
     `• Jugada: ${jugada || "-"}\n` +
@@ -36,7 +36,7 @@ export default async function handler(req, res) {
       })
     });
     const data = await r.json();
-    return res.status(200).json({ ok: data.ok });
+    return res.status(200).json({ ok: Boolean(data && data.ok), telegram: data });
   } catch (e) {
     return res.status(500).json({ ok: false, error: e.message });
   }
