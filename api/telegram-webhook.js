@@ -2,16 +2,37 @@ export default async function handler(req, res) {
   if (req.method !== "POST") return res.status(200).send("ok");
 
   const token = process.env.TELEGRAM_CONSULTAS_TOKEN;
-
   const projectId = "playchi-oficial";
   const msg = req.body?.message;
   if (!msg?.text || !token) return res.status(200).send("ok");
 
   const chatId = msg.chat.id;
+  const chatIdStr = String(chatId);
   const raw = msg.text.trim();
   const lower = raw.toLowerCase();
+  const nombre = [msg.from?.first_name, msg.from?.last_name].filter(Boolean).join(" ").trim() || "Jugador";
+  const username = msg.from?.username || "";
+
+  // Guardar / actualizar el chat_id del jugador en Firestore (playchi_bot_subs)
+  try {
+    const subUrl = `https://firestore.googleapis.com/v1/projects/${projectId}/databases/(default)/documents/playchi_bot_subs/${chatIdStr}`;
+    await fetch(subUrl, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        fields: {
+          chatId: { stringValue: chatIdStr },
+          nombre: { stringValue: nombre },
+          username: { stringValue: username },
+          activo: { booleanValue: true },
+          updatedAt: { stringValue: new Date().toISOString() }
+        }
+      })
+    }).catch(() => {});
+  } catch (_) {}
 
   const SUP = { 5: "⁵", 3: "³", 1: "¹", 0: "⁰" };
+  const RESPALDO_MSG = "Todo ticket legalmente confirmado es respaldado y pagado directamente por PLAYCHI.";
 
   const sendText = (text) =>
     fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
@@ -105,10 +126,12 @@ export default async function handler(req, res) {
   if (/^\/?(start|ayuda|como llenar)$/i.test(lower)) {
     await sendText(
       "🐎 *PlayChi Bot*\n\n" +
+      "✅ Quedaste registrado para recibir resultados al instante.\n\n" +
       "Cuando la tabla esté *publicada*, puedes escribir:\n" +
       "• Tu número de ticket (ej. *PL-7617* o *7617*) para ver tus puntos y posición.\n" +
       "• */top10* para ver el Top 10 en vivo y premios.\n" +
-      "• */lista* para recibir el archivo completo (.txt) con todos los puntajes."
+      "• */lista* para recibir el archivo completo (.txt) con todos los puntajes.\n\n" +
+      RESPALDO_MSG
     );
     return res.status(200).send("ok");
   }
@@ -135,7 +158,8 @@ export default async function handler(req, res) {
         "Apenas el administrador publique, podrás usar:\n" +
         "• Tu ticket (ej. *PL-7617*)\n" +
         "• */top10*\n" +
-        "• */lista* (en archivo)"
+        "• */lista* (en archivo)\n\n" +
+        RESPALDO_MSG
       );
       return res.status(200).send("ok");
     }
@@ -275,6 +299,7 @@ export default async function handler(req, res) {
       } else {
         lines.push(`🥈 2do Lugar: *Bs. ${premio2.toLocaleString()}*`);
       }
+      lines.push("", RESPALDO_MSG);
 
       await sendText(lines.join("\n"));
       return res.status(200).send("ok");
@@ -287,6 +312,7 @@ export default async function handler(req, res) {
         `Estado: ${closed ? "CERRADA" : "ABIERTA"} | Participantes: ${approved.length}`,
         hasResults ? `Resultados: ${resultsSummary}` : "Resultados: Sin cargar aún (0 Ptos)",
         `1er Lugar: Bs. ${premio1.toLocaleString()} | 2do Lugar: Bs. ${premio2.toLocaleString()}`,
+        RESPALDO_MSG,
         "------------------------------------------------------------"
       ];
       const rows = ranked.map((item, i) => {
@@ -309,7 +335,8 @@ export default async function handler(req, res) {
         "🐎 Escribe:\n" +
         "• Tu número de ticket (ej. *PL-7617* o *7617*)\n" +
         "• */top10* para ver el Top 10 y premios\n" +
-        "• */lista* para descargar la lista completa en archivo"
+        "• */lista* para descargar la lista completa en archivo\n\n" +
+        RESPALDO_MSG
       );
       return res.status(200).send("ok");
     }
@@ -333,7 +360,8 @@ export default async function handler(req, res) {
       `• Jugada: ${seq}`,
       resultsSummary ? `• Resultados: ${resultsSummary}` : "• Resultados: _Sin cargar aún_",
       "",
-      "Escribe */top10* para ver los líderes o */lista* para el archivo completo."
+      "Escribe */top10* para ver los líderes o */lista* para el archivo completo.",
+      RESPALDO_MSG
     ];
 
     await sendText(lines.join("\n"));
